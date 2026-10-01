@@ -3,7 +3,7 @@
  * Plugin Name:       WP AI Edit
  * Plugin URI:        https://github.com/livedialai/wp-ai-edit
  * Description:       KI-Chat im WordPress-Backend, der die Website bearbeitet: Seiten befüllen, Plugins installieren und konfigurieren, Designs fremder Seiten als Inspiration einlesen. Erscheint ausschließlich im Backend als schwebendes Widget – auf der öffentlichen Website existiert es nicht.
- * Version:           1.2.1
+ * Version:           1.3.0
  * Requires at least: 6.9
  * Requires PHP:      8.0
  * Author:            Weser AI
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WPAIE_VERSION', '1.2.1' );
+define( 'WPAIE_VERSION', '1.3.0' );
 define( 'WPAIE_FILE', __FILE__ );
 define( 'WPAIE_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPAIE_URL', plugin_dir_url( __FILE__ ) );
@@ -105,6 +105,7 @@ class WP_AI_Edit {
 	public function __construct() {
 		require_once WPAIE_DIR . 'includes/class-inspector.php';
 		require_once WPAIE_DIR . 'includes/class-abilities.php';
+		require_once WPAIE_DIR . 'includes/class-produkte.php';
 		require_once WPAIE_DIR . 'includes/class-workflow.php';
 		require_once WPAIE_DIR . 'includes/class-bild.php';
 		require_once WPAIE_DIR . 'includes/class-meldung.php';
@@ -114,6 +115,7 @@ class WP_AI_Edit {
 
 		add_action( 'wp_abilities_api_categories_init', array( 'WP_AI_Edit_Abilities', 'kategorien' ) );
 		add_action( 'wp_abilities_api_init', array( 'WP_AI_Edit_Abilities', 'registrieren' ) );
+		add_action( 'wp_abilities_api_init', array( 'WP_AI_Edit_Produkte', 'registrieren' ) );
 
 		add_action( 'rest_api_init', array( 'WP_AI_Edit_REST', 'routen' ) );
 

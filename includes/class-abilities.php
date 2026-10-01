@@ -1502,6 +1502,25 @@ class WP_AI_Edit_Abilities {
 		}
 
 		$s = $passend[ $index ];
+
+		// Artikelsicherungen betreffen Produktdaten, nicht Seiteninhalte.
+		if ( 0 === strpos( (string) $s['art'], 'produkt' ) ) {
+			if ( ! class_exists( 'WP_AI_Edit_Produkte' ) ) {
+				return new WP_Error( 'kiedit_sicherung', __( 'Artikel-Modul nicht verfügbar.', 'wp-ai-edit' ) );
+			}
+			$jetzt = function_exists( 'wc_get_product' ) ? wc_get_product( $id ) : null;
+			if ( $jetzt ) {
+				self::sicherung_anlegen( 'produkt', $id, (string) wp_json_encode( WP_AI_Edit_Produkte::stand( $jetzt ) ), $jetzt->get_name() );
+			}
+			$r = WP_AI_Edit_Produkte::wiederherstellen( $id, (string) $s['wert'] );
+			if ( is_wp_error( $r ) ) {
+				return $r;
+			}
+			self::protokoll( 'kiedit/rollback', $input, $id );
+
+			return array( 'id' => $id, 'wiederhergestellt_aus' => $s['zeit'], 'ergebnis' => $r );
+		}
+
 		self::sicherung_anlegen( 'rollback', $id, (string) get_post_field( 'post_content', $id ), 'vor Rücksetzung' );
 
 		$r = wp_update_post( array( 'ID' => $id, 'post_content' => $s['wert'] ), true );

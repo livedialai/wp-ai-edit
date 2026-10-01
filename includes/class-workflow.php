@@ -205,6 +205,37 @@ class WP_AI_Edit_Workflow {
 				$ergebnis = $r;
 				break;
 
+			case 'set-product':
+				$r = WP_AI_Edit_Produkte::cb_produkt_setzen(
+					array_merge(
+						$v['neu'],
+						array(
+							'id'     => (int) ( $v['ziel']['id'] ?? 0 ),
+							'direkt' => true,
+						)
+					)
+				);
+				if ( is_wp_error( $r ) ) {
+					return $r;
+				}
+				$ergebnis = $r;
+				break;
+
+			case 'set-price':
+				$r = WP_AI_Edit_Produkte::preis_schreiben(
+					(int) ( $v['ziel']['id'] ?? 0 ),
+					(int) ( $v['ziel']['variante_id'] ?? 0 ),
+					(string) ( $v['neu']['preis'] ?? '' ),
+					array_key_exists( 'angebotspreis', (array) $v['neu'] )
+						? WP_AI_Edit_Produkte::preis_wert( (string) $v['neu']['angebotspreis'] )
+						: null
+				);
+				if ( is_wp_error( $r ) ) {
+					return $r;
+				}
+				$ergebnis = $r;
+				break;
+
 			default:
 				return new WP_Error( 'wpaie_art', __( 'Unbekannte Vorschlagsart.', 'wp-ai-edit' ) );
 		}
@@ -255,8 +286,17 @@ class WP_AI_Edit_Workflow {
 			wp_die( esc_html__( 'Vorschlag nicht gefunden oder bereits übernommen.', 'wp-ai-edit' ), 404 );
 		}
 
-		$inhalt = (string) ( $v['neu']['inhalt'] ?? '' );
-		$titel  = (string) ( $v['neu']['titel'] ?? ( $v['ziel']['titel'] ?? '' ) );
+		$ist_produkt = in_array( (string) ( $v['art'] ?? '' ), array( 'set-product', 'set-price' ), true );
+		$inhalt      = (string) ( $v['neu']['inhalt'] ?? '' );
+		$titel       = (string) ( $v['neu']['name'] ?? ( $v['neu']['titel'] ?? ( $v['ziel']['titel'] ?? '' ) ) );
+
+		if ( '' === $titel && $ist_produkt ) {
+			$titel = sprintf(
+				/* translators: %d: Produkt-ID */
+				__( 'Artikel #%d', 'wp-ai-edit' ),
+				(int) ( $v['ziel']['id'] ?? 0 )
+			);
+		}
 
 		nocache_headers();
 		header( 'Content-Type: text/html; charset=utf-8' );
@@ -290,8 +330,13 @@ class WP_AI_Edit_Workflow {
 			<h1><?php echo esc_html( $titel ); ?></h1>
 		<?php endif; ?>
 		<?php
-		// Genau wie im Frontend rendern: Blöcke + the_content-Filter.
-		echo apply_filters( 'the_content', $inhalt ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		if ( $ist_produkt ) {
+			// Artikel-Vorschlag: Gegenüberstellung statt Seiteninhalt.
+			echo WP_AI_Edit_Produkte::vorschau_tabelle( $v ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		} else {
+			// Genau wie im Frontend rendern: Blöcke + the_content-Filter.
+			echo apply_filters( 'the_content', $inhalt ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		}
 		?>
 	</div>
 <?php wp_footer(); ?>

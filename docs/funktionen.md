@@ -1,6 +1,6 @@
 # Funktionen — vollständige Referenz
 
-Stand: 2026-10-01 22:21:23 · WordPress 7.1.2 · PHP 8.4.25 · Plugin 1.2.1
+Stand: 2026-10-01 22:39:55 · WordPress 7.1.2 · PHP 8.4.25 · Plugin 1.3.0
 
 Diese Datei wird aus einer **laufenden Installation** erzeugt: die Fähigkeiten kommen
 aus `wp_get_abilities()`, die Routen aus dem REST-Server, die Modi aus `class-rest.php`.
@@ -32,6 +32,10 @@ WordPress 6.9+ und PHP 8.0+.
 | `kiedit/replace-text` | Textstelle ersetzen | — | ✅ |
 | `kiedit/generate-image` | Bild erzeugen | — | ✅ |
 | `kiedit/image-status` | Bildauftrag abholen | — | ✅ |
+| `kiedit/list-products` | Artikel auflisten | — | — |
+| `kiedit/get-product` | Artikel auslesen | — | — |
+| `kiedit/set-product` | Artikel anlegen oder ändern | — | — |
+| `kiedit/set-price` | Preis ändern | — | — |
 
 Im Nur-Lese-Modus gibt der Agent 4 Fähigkeiten dieses Plugins frei — dazu kommt `core/get-site-info` aus dem WordPress-Kern. Im Bearbeitungsmodus stehen alle 18 bereit.
 
@@ -273,6 +277,75 @@ Holt einen noch laufenden Bildauftrag ab und legt das Ergebnis in die Mediathek.
 
 Verfügbar im: Bearbeitungsmodus.
 
+### `kiedit/list-products` — Artikel auflisten
+
+Listet Shop-Artikel (WooCommerce-Produkte) mit ID, Typ, Preis, Kategorien und Bestand. Mit "suche" nach Namen filtern, mit "status" eingrenzen (publish, draft, private). Bei variablen Artikeln stehen die Größen samt Varianten-IDs in der Antwort – diese IDs braucht set-price.
+
+| Parameter | Typ | Pflicht | Bedeutung |
+|---|:--:|:--:|---|
+| `suche` | Text | — | Namensbestandteil, z. B. "Margherita". |
+| `kategorie` | Text | — | Kategorie-Name oder Kürzel. |
+| `status` | Text | — | publish, draft oder private. |
+| `pro_seite` | Ganzzahl | — | Treffer pro Seite (1–50, Standard 20). |
+| `seite` | Ganzzahl | — | Seitennummer, Standard 1. |
+
+Natur: nur lesend.
+
+Verfügbar im: in keinem Modus.
+
+### `kiedit/get-product` — Artikel auslesen
+
+Liefert alle Daten eines Artikels: Beschreibung, Preise, Kategorien, Bilder, Attribute und – bei variablen Artikeln – jede Größe mit eigener Varianten-ID, Preis und Bestand. Vor jeder Änderung aufrufen, um die Varianten-IDs zu kennen.
+
+| Parameter | Typ | Pflicht | Bedeutung |
+|---|:--:|:--:|---|
+| `id` | Ganzzahl | ✅ | Produkt-ID. |
+
+Natur: nur lesend.
+
+Verfügbar im: in keinem Modus.
+
+### `kiedit/set-product` — Artikel anlegen oder ändern
+
+Legt einen Shop-Artikel an (ohne id) oder ändert ihn (mit id): Name, Beschreibung, Kurzbeschreibung, Status, Kategorien, Preis, Angebotspreis, SKU, Bestand, Gewicht, Produktbild. Mit "groessen" werden Größen-Varianten gepflegt (z. B. 28cm/32cm/40cm) – jede Größe mit eigenem Preis und Bestand. Ohne "direkt" wird nur vorgeschlagen.
+
+| Parameter | Typ | Pflicht | Bedeutung |
+|---|:--:|:--:|---|
+| `id` | Ganzzahl | — | Produkt-ID. Weglassen oder 0 = neuer Artikel. |
+| `name` | Text | — | Artikelname. |
+| `beschreibung` | Text | — | Beschreibung (HTML erlaubt). |
+| `kurzbeschreibung` | Text | — | Kurzbeschreibung. |
+| `status` | Text | — | publish (im Shop sichtbar), draft (nur intern) oder private. |
+| `kategorien` | array&lt;string&gt; | — | Kategorie-Namen; fehlende werden angelegt. |
+| `preis` | Text | — | Regulärer Preis, z. B. "12.00". |
+| `angebotspreis` | Text | — | Reduzierter Preis, leer entfernt ihn. |
+| `sku` | Text | — | Artikelnummer. |
+| `lagerbestand` | Ganzzahl | — | Bestand; -1 = Bestandsführung aus. |
+| `bild_id` | Ganzzahl | — | Medien-ID des Produktbilds (aus generate-image). |
+| `gewicht` | Text | — | Gewicht. |
+| `groessen` | array&lt;object&gt; | — | Größen-Varianten, z. B. Bezeichnung "32cm" mit eigenem Preis. |
+| `direkt` | Wahrheitswert | — | true = sofort anwenden statt vorschlagen. |
+
+Natur: verändernd.
+
+Verfügbar im: in keinem Modus.
+
+### `kiedit/set-price` — Preis ändern
+
+Ändert den Preis eines Artikels. Bei variablen Artikeln (mehrere Größen) unbedingt variante_id mitgeben; die IDs liefert list-products oder get-product. Ohne "direkt" wird nur vorgeschlagen, der alte Preis wird gesichert.
+
+| Parameter | Typ | Pflicht | Bedeutung |
+|---|:--:|:--:|---|
+| `id` | Ganzzahl | ✅ | Produkt-ID. |
+| `variante_id` | Ganzzahl | — | Varianten-ID der Größe (bei variablen Artikeln). |
+| `preis` | Text | ✅ | Neuer regulärer Preis, z. B. "12.00". |
+| `angebotspreis` | Text | — | Optional: neuer Angebotspreis; leer entfernt ihn. |
+| `direkt` | Wahrheitswert | — | true = sofort anwenden statt vorschlagen. |
+
+Natur: verändernd.
+
+Verfügbar im: in keinem Modus.
+
 ---
 
 ## REST-Schnittstelle
@@ -460,6 +533,27 @@ Minimaler OpenAI-kompatibler Client mit Werkzeugaufrufen gegen die Abilities. Be
 
 *Dazu 2 interne Methoden.*
 
+### `class-produkte.php` — `WP_AI_Edit_Produkte`
+
+Shop-Artikel: WooCommerce-Produkte lesen, anlegen und ändern. Deckt den Produktkatalog ab, den die Seiten-Fähigkeiten nicht erreichen: Artikel anlegen, Preise (auch einzelne Größen-Varianten) ändern, Beschreibung, Kategorien, Bilder, Bestand. Jede Änderung läuft über die Vorschlags-Schicht und legt vorher eine Sicherung des alten Stands an. @package WP_AI_Edit / if ( ! defined( 'ABSPATH' ) ) { exit; } / Fähigkeiten für WooCommerce-Produkte.
+
+| Methode | Sichtbar | Zweck |
+|---|:--:|---|
+| `verfuegbar()` | public | Shop-Artikel: WooCommerce-Produkte lesen, anlegen und ändern. |
+| `registrieren()` | public | Alle Fähigkeiten dieser Gruppe registrieren. |
+| `cb_produkte_auflisten()` | public | Callback: Artikel auflisten. |
+| `cb_produkt_holen()` | public | Callback: Artikel auslesen. |
+| `cb_produkt_setzen()` | public | Callback: Artikel anlegen oder ändern. |
+| `cb_preis_setzen()` | public | Callback: Preis ändern. |
+| `schreiben()` | public | Artikel anlegen oder ändern (ohne Rückfrage). |
+| `preis_schreiben()` | public | Preis schreiben (ohne Rückfrage). |
+| `stand()` | public | Kompletten Stand eines Produkts als Array (für Sicherung und Rücknahme). |
+| `preis_wert()` | public | Preisangabe in ein sauberes Format bringen ("12,50" -> "12.50"). |
+| `wiederherstellen()` | public | Stand aus einer Sicherung wiederherstellen (Preise, Größen, Texte, Status). |
+| `vorschau_tabelle()` | public | Gegenüberstellung für die Vorschau eines Artikel-Vorschlags. |
+
+*Dazu 18 interne Methoden.*
+
 ### `class-rest.php` — `WP_AI_Edit_REST`
 
 REST-Schnittstelle des Widgets. Ausschließlich für angemeldete Nutzer. @package WP_AI_Edit / if ( ! defined( 'ABSPATH' ) ) { exit; } / Chat-Endpunkt im Backend.
@@ -498,7 +592,7 @@ Vorschlags-Schicht: Änderungen landen als Entwurf zur Bestätigung, können abe
 
 ### `wp-ai-edit.php` — `WP_AI_Edit`
 
-Plugin Name:       WP AI Edit Plugin URI:        https://github.com/livedialai/wp-ai-edit Description:       KI-Chat im WordPress-Backend, der die Website bearbeitet: Seiten befüllen, Plugins installieren und konfigurieren, Designs fremder Seiten als Inspiration einlesen. Erscheint ausschließlich im Backend als schwebendes Widget – auf der öffentlichen Website existiert es nicht. Version:           1.2.1 Requires at least: 6.9 Requires PHP:      8.0 Author:            Weser AI License:           GPL-2.0-or-later License URI:       https://www.gnu.org/licenses/gpl-2.0.html Text Domain:       wp-ai-edit @package WP_AI_Edit / // Direkter Aufruf verboten. if ( ! defined( 'ABSPATH' ) ) { exit; } define( 'WPAIE_VERSION', '1.2.1' ); define( 'WPAIE_FILE', __FILE__ ); define( 'WPAIE_DIR', plugin_dir_path( __FILE__ ) ); define( 'WPAIE_URL', plugin_dir_url( __FILE__ ) ); define( 'WPAIE_OPT', 'wp_ai_edit' ); / Hauptklasse. Registriert Hooks, REST-Routen und die Admin-Oberflaeche.
+Plugin Name:       WP AI Edit Plugin URI:        https://github.com/livedialai/wp-ai-edit Description:       KI-Chat im WordPress-Backend, der die Website bearbeitet: Seiten befüllen, Plugins installieren und konfigurieren, Designs fremder Seiten als Inspiration einlesen. Erscheint ausschließlich im Backend als schwebendes Widget – auf der öffentlichen Website existiert es nicht. Version:           1.3.0 Requires at least: 6.9 Requires PHP:      8.0 Author:            Weser AI License:           GPL-2.0-or-later License URI:       https://www.gnu.org/licenses/gpl-2.0.html Text Domain:       wp-ai-edit @package WP_AI_Edit / // Direkter Aufruf verboten. if ( ! defined( 'ABSPATH' ) ) { exit; } define( 'WPAIE_VERSION', '1.3.0' ); define( 'WPAIE_FILE', __FILE__ ); define( 'WPAIE_DIR', plugin_dir_path( __FILE__ ) ); define( 'WPAIE_URL', plugin_dir_url( __FILE__ ) ); define( 'WPAIE_OPT', 'wp_ai_edit' ); / Hauptklasse. Registriert Hooks, REST-Routen und die Admin-Oberflaeche.
 
 | Methode | Sichtbar | Zweck |
 |---|:--:|---|

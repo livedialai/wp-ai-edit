@@ -57,7 +57,8 @@ Anmeldeversuche werden ebenfalls protokolliert.
 
 ```
 wp-ai-edit.php                  Hauptdatei: Hooks, Backend-Only, Einstellungen
-includes/class-abilities.php    18 Fähigkeiten über die WordPress Abilities API
+includes/class-abilities.php    18 Fähigkeiten für Seiten, Einstellungen, Plugins, Bilder
+includes/class-produkte.php     4 Fähigkeiten für Shop-Artikel (WooCommerce)
 includes/class-rest.php         REST-Routen /chat /reset /status /pending
 includes/class-inspector.php    Design-Extraktion fremder Seiten
 includes/class-workflow.php     Vorschläge, Vorschau, Übernehmen, Verwerfen
@@ -77,7 +78,7 @@ docs/referenz-erzeugen.py       Erzeuger der Referenz
 | Datei | Inhalt |
 |---|---|
 | `README.md` | Überblick, Einbau, Konzept, Entscheidungen, Testergebnisse |
-| `docs/funktionen.md` | **Vollständige Referenz:** alle 18 Fähigkeiten mit Parametern, Typen und Pflichtfeldern; REST-Routen; jede Einstellung mit Vorgabewert; Datenbankoptionen; alle Klassen mit ihren öffentlichen Methoden; Hooks; Befehle; Seitenbauer-Erkennung |
+| `docs/funktionen.md` | **Vollständige Referenz:** alle 22 Fähigkeiten mit Parametern, Typen und Pflichtfeldern; REST-Routen; jede Einstellung mit Vorgabewert; Datenbankoptionen; alle Klassen mit ihren öffentlichen Methoden; Hooks; Befehle; Seitenbauer-Erkennung |
 | `docs/referenz-erheben.php` | Erhebungsskript, läuft in der Installation |
 | `docs/referenz-erzeugen.py` | Erzeugt daraus `docs/funktionen.md` |
 
@@ -188,6 +189,10 @@ Der Agent kann Vorschläge auch selbst verwalten:
 | `kiedit/replace-text` | Einzelne Textstelle ersetzen, alles andere bleibt |
 | `kiedit/generate-image` | Bild aus Beschreibung erzeugen, in die Mediathek legen |
 | `kiedit/image-status` | Laufenden Bildauftrag abholen |
+| `kiedit/list-products` | Shop-Artikel auflisten (Suche, Kategorie, Status; Größen mit Varianten-IDs) |
+| `kiedit/get-product` | Einzelnen Artikel vollständig lesen, inkl. jeder Größe |
+| `kiedit/set-product` | Artikel anlegen oder ändern (Name, Text, Preis, Kategorien, Bild, Bestand, Größen) |
+| `kiedit/set-price` | Preis eines Artikels oder einer einzelnen Größe ändern |
 
 ## Seiten lesen und einzeln ändern
 
@@ -255,6 +260,56 @@ Der Schlüssel liegt ausschließlich in der WordPress-Option und geht nur an den
 eingetragenen Dienst. Andere WaveSpeed-Modelle lassen sich direkt eintragen, etwa
 `bytedance/seedream-v5.0-pro`, `bytedance/seedream-v4` oder
 `wavespeed-ai/z-image/turbo`.
+
+## Shop-Artikel (WooCommerce)
+
+Die Seiten-Fähigkeiten enden dort, wo ein Shop anfängt: Preise, Größen und Bestände
+stecken nicht im Seiteninhalt, sondern im Produktkatalog. Dafür gibt es vier eigene
+Fähigkeiten. Sie werden **nur registriert, wenn WooCommerce läuft** – auf einer normalen
+Website tauchen sie im Chat gar nicht erst auf.
+
+| Fähigkeit | Zweck |
+|---|---|
+| `kiedit/list-products` | Artikel finden: Suche nach Namen, Kategorie, Status. Variable Artikel kommen mit jeder Größe, Varianten-ID und Preis. |
+| `kiedit/get-product` | Einzelnen Artikel vollständig lesen: Beschreibung, Preise, Kategorien, Bilder, Bestand, jede Größe. |
+| `kiedit/set-product` | Artikel anlegen (ohne `id`) oder ändern (mit `id`): Name, Beschreibung, Kurzbeschreibung, Status, Kategorien, Preis, Angebotspreis, SKU, Bestand, Gewicht, Produktbild, Größen. |
+| `kiedit/set-price` | Preis ändern – am Artikel oder an einer einzelnen Größe (`variante_id`). |
+
+**Größen.** Ein Artikel mit Größen (28/32/40 cm) wird über `groessen` gepflegt:
+
+```json
+{
+  "id": 10,
+  "groessen": [
+    { "bezeichnung": "28cm", "preis": "9.00" },
+    { "bezeichnung": "32cm", "preis": "12.00" },
+    { "bezeichnung": "40cm", "preis": "13.00" }
+  ]
+}
+```
+
+Vorhandene Größen werden erkannt und geändert, neue angelegt. Das Attribut `groesse`
+wird mitgepflegt, damit die Größen im Shop als Auswahl erscheinen.
+
+**Bei variablen Artikeln ist `variante_id` Pflicht.** Wird sie weggelassen, schreibt das
+Plugin **keinen** Preis, sondern antwortet mit der Liste der Größen samt IDs
+(`Dieser Artikel hat Größen. Bitte variante_id mitgeben. Vorhanden: 32cm (id 12, 12.00) …`).
+Damit kann weder das Modell noch ein ungenauer Auftrag „die mittlere Margherita“ danebentreffen.
+
+**Sicherheit wie überall:**
+
+- Ohne `direkt=true` wird **nichts** geschrieben – der Vorschlag landet in der Liste und
+  wartet auf Zustimmung. Die Vorschau zeigt eine Gegenüberstellung *Bisher / Künftig*,
+  inklusive jeder Größe.
+- Vor jeder Änderung wird der **alte Stand gesichert**. `kiedit/rollback` nimmt ihn zurück –
+  bei Produkten werden Preise, Größen, Texte und Status wiederhergestellt,
+  nicht Seiteninhalte.
+- Unbekannte Artikel, ungültige Preise und Varianten, die nicht zum Artikel gehören,
+  werden abgewiesen. Preisangaben wie `12,50 €` werden zu `12.50` normalisiert.
+
+**Ein Hinweis für telefonische Bestellsysteme.** Führt ein Sprachagent eine eigene
+Menükarte im Prompt, ist das eine **zweite Quelle** für Preise. Wer dort etwas ändert,
+muss sie mitziehen – das Plugin kennt diesen Prompt nicht.
 
 ## Voraussetzungen
 
@@ -377,7 +432,7 @@ Sonde ins interne Netz benutzt werden kann.
 
 | Prüfung | Ergebnis |
 |---|---|
-| 18 Fähigkeiten registriert | ✅ |
+| 22 Fähigkeiten registriert | ✅ |
 | Verbindung zu DeepSeek `deepseek-flash` | ✅ antwortet |
 | Werkzeugkreislauf (Modell ruft Fähigkeit, Ergebnis zurück) | ✅ |
 | `inspect-site`, `fetch-design` auf gofonia.de | ✅ Farben, Schriften, Aufbau |
@@ -397,10 +452,18 @@ Sonde ins interne Netz benutzt werden kann.
 | Prüfung | Ergebnis |
 |---|---|
 | Plugin installiert und aktiv | ✅ |
-| 18 Fähigkeiten registriert | ✅ |
+| 22 Fähigkeiten registriert | ✅ |
 | Frontend unberührt (Startseite, /shop/, /warenkorb/) | ✅ HTTP 200, 0 Vorkommen |
 | Widget im Backend | ✅ sichtbar |
 | Live-Frage über den Chat | ✅ 89 Gerichte gezählt, 8 aktive Plugins gelistet |
+| Artikel auflisten (`list-products`) | ✅ Suche „Margherita“ liefert Größen mit Varianten-IDs |
+| Artikel anlegen (`set-product`, Entwurf mit 3 Größen) | ✅ Produkt + 3 Varianten angelegt |
+| Preis einer Größe ändern (`set-price`) | ✅ 11,00 → 12,00 € |
+| Schreiben ohne `direkt=true` | ✅ nur Vorschlag, Preis unverändert |
+| Vorschlag übernehmen | ✅ 12,00 → 12,50 € |
+| Rücknahme aus der Sicherung (`rollback`) | ✅ zurück auf 12,00 € |
+| Größe weggelassen bei variablem Artikel | ✅ abgewiesen, Liste der Größen zurückgegeben |
+| Prüfartikel wieder entfernt | ✅ Produkt und Varianten gelöscht |
 
 ## Grenzen
 

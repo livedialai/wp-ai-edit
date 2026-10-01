@@ -31,6 +31,8 @@ class WP_AI_Edit_REST {
 			'kiedit/fetch-design',
 			'kiedit/get-page',
 			'core/get-site-info',
+			'kiedit/list-products',
+			'kiedit/get-product',
 		);
 	}
 
@@ -59,6 +61,10 @@ class WP_AI_Edit_REST {
 			'kiedit/replace-text',
 			'kiedit/generate-image',
 			'kiedit/image-status',
+			'kiedit/list-products',
+			'kiedit/get-product',
+			'kiedit/set-product',
+			'kiedit/set-price',
 		);
 	}
 
