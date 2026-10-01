@@ -3,7 +3,7 @@
  * Plugin Name:       WP AI Edit
  * Plugin URI:        https://github.com/livedialai/wp-ai-edit
  * Description:       KI-Chat im WordPress-Backend, der die Website bearbeitet: Seiten befüllen, Plugins installieren und konfigurieren, Designs fremder Seiten als Inspiration einlesen. Erscheint ausschließlich im Backend als schwebendes Widget – auf der öffentlichen Website existiert es nicht.
- * Version:           1.2.0
+ * Version:           1.2.1
  * Requires at least: 6.9
  * Requires PHP:      8.0
  * Author:            Weser AI
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WPAIE_VERSION', '1.2.0' );
+define( 'WPAIE_VERSION', '1.2.1' );
 define( 'WPAIE_FILE', __FILE__ );
 define( 'WPAIE_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPAIE_URL', plugin_dir_url( __FILE__ ) );
@@ -419,12 +419,22 @@ class WP_AI_Edit {
 				'thinking'   => isset( $_POST['llm_thinking'] ) ? 1 : 0,
 			);
 			// Schluessel nur ueberschreiben, wenn ein neuer eingegeben wurde.
-			if ( '' !== $key ) {
+			// Ein maskierter Anzeigewert ("sk-e3d…1c2a") sieht aus wie ein Schluessel, ist
+			// aber keiner: er wird gespeichert und die Verbindung antwortet danach 401.
+			// Solche Werte deshalb abweisen statt zu speichern.
+			$maskiert = ( '' !== $key && ( false !== strpos( $key, '…' ) || false !== strpos( $key, '...' ) ) );
+			if ( $maskiert ) {
+				$fehler = __( 'Der eingetragene Wert sieht wie ein maskierter Schlüssel aus und wurde NICHT gespeichert. Bitte den vollständigen Schlüssel einfügen.', 'wp-ai-edit' );
+			} elseif ( '' !== $key ) {
 				$neuer['schluessel'] = $key;
 			}
 			update_option( 'wp_ai_edit_llm', array_merge( $llm, $neuer ) );
 
-			echo '<div class="notice notice-success"><p>' . esc_html__( 'Gespeichert.', 'wp-ai-edit' ) . '</p></div>';
+			if ( ! empty( $fehler ) ) {
+				echo '<div class="notice notice-error"><p>' . esc_html( $fehler ) . '</p></div>';
+			} else {
+				echo '<div class="notice notice-success"><p>' . esc_html__( 'Gespeichert.', 'wp-ai-edit' ) . '</p></div>';
+			}
 		}
 
 		$s    = self::settings();
