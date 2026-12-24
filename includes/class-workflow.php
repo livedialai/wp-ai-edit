@@ -152,6 +152,11 @@ class WP_AI_Edit_Workflow {
 			return new WP_Error( 'wpaie_vorschlag', __( 'Vorschlag nicht gefunden.', 'wp-ai-edit' ) );
 		}
 
+		$rechte = self::rechte_pruefen( $v );
+		if ( is_wp_error( $rechte ) ) {
+			return $rechte;
+		}
+
 		switch ( $v['art'] ) {
 			case 'update-page':
 				$post_id = (int) ( $v['ziel']['id'] ?? 0 );
@@ -248,6 +253,55 @@ class WP_AI_Edit_Workflow {
 			'art'         => $v['art'],
 			'ergebnis'    => $ergebnis,
 		);
+	}
+
+	/**
+	 * Prüft die Rechte für einen Vorschlag erneut.
+	 *
+	 * Die Fähigkeiten prüfen ihre Rechte beim direkten Aufruf über die
+	 * Berechtigungs-Callbacks. Beim Anwenden eines gespeicherten Vorschlags
+	 * laufen sie aber mit direkt=true an diesen Callbacks vorbei — deshalb
+	 * wird hier je Vorschlagsart die passende Berechtigung erneut geprüft.
+	 *
+	 * @param array $v Vorschlag.
+	 * @return true|WP_Error
+	 */
+	protected static function rechte_pruefen( array $v ) {
+		$art = (string) ( $v['art'] ?? '' );
+
+		switch ( $art ) {
+			case 'set-options':
+			case 'set-plugin-setting':
+				$ok = current_user_can( 'manage_options' );
+				break;
+
+			case 'set-product':
+			case 'set-price':
+				$ok = current_user_can( 'manage_woocommerce' ) || current_user_can( 'edit_products' );
+				break;
+
+			case 'update-page':
+				$ok = current_user_can( 'edit_post', (int) ( $v['ziel']['id'] ?? 0 ) );
+				break;
+
+			case 'create-page':
+				$ok = current_user_can( 'edit_pages' ) || current_user_can( 'edit_posts' );
+				break;
+
+			default:
+				$ok = false;
+				break;
+		}
+
+		if ( ! $ok ) {
+			return new WP_Error(
+				'wpaie_rechte',
+				__( 'Keine Berechtigung für diese Änderung.', 'wp-ai-edit' ),
+				array( 'status' => 403 )
+			);
+		}
+
+		return true;
 	}
 
 	/**

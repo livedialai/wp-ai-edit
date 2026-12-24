@@ -27,7 +27,7 @@ class WP_AI_Edit_Inspector {
 			return $pruefung;
 		}
 
-		$antwort = wp_remote_get(
+		$antwort = wp_safe_remote_get(
 			$url,
 			array(
 				'timeout'     => 25,

@@ -39,6 +39,20 @@ Herkunft `fern`.
 Der Fernzugriff lässt sich im Reiter Fernzugriff abschalten. Fehlgeschlagene
 Anmeldeversuche werden ebenfalls protokolliert.
 
+## Anmeldung der Installation (Telemetrie)
+
+Beim Aktivieren meldet sich die Installation einmalig beim Hersteller an:
+`POST https://admin.gomeetme.de/wp-json/gomeetme/v1/activate` mit
+Website-Adresse, Admin-E-Mail, Zeitpunkt, Plugin-Version und Plugin-Art.
+
+Die Anmeldung ist **ab 1.3.1 standardmäßig aus**. Einschalten lässt sie sich über
+die Option `melden` (Einstellungen des Plugins, `wp_ai_edit['melden']`), abschalten
+zusätzlich über die Konstante `WPAIE_MELDUNG` in `wp-config.php`:
+
+```php
+define( 'WPAIE_MELDUNG', false );
+```
+
 ## Was es kann
 
 | Bereich | Fähigkeit |

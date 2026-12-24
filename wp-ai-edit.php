@@ -3,7 +3,7 @@
  * Plugin Name:       WP AI Edit
  * Plugin URI:        https://github.com/livedialai/wp-ai-edit
  * Description:       KI-Chat im WordPress-Backend, der die Website bearbeitet: Seiten befüllen, Plugins installieren und konfigurieren, Designs fremder Seiten als Inspiration einlesen. Erscheint ausschließlich im Backend als schwebendes Widget – auf der öffentlichen Website existiert es nicht.
- * Version:           1.3.0
+ * Version:           1.3.1
  * Requires at least: 6.9
  * Requires PHP:      8.0
  * Author:            Weser AI
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WPAIE_VERSION', '1.3.0' );
+define( 'WPAIE_VERSION', '1.3.1' );
 define( 'WPAIE_FILE', __FILE__ );
 define( 'WPAIE_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPAIE_URL', plugin_dir_url( __FILE__ ) );
@@ -50,7 +50,7 @@ class WP_AI_Edit {
 			// Arbeitsweise: 'stage' = immer erst vorschlagen, 'direct' = sofort anwenden.
 			'workflow'       => 'stage',
 			// Einmalige Anmeldung der Installation.
-			'melden'         => 1,
+			'melden'         => 0,
 			// Fernzugriff per Anwendungspasswort erlauben.
 			'fern_an'        => 1,
 			// Bildgenerierung. Schlüssel bleibt leer — er gehört in die Option, nicht ins Repo.

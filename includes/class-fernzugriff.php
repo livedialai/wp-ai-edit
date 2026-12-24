@@ -68,6 +68,24 @@ class WP_AI_Edit_Fernzugriff {
 		add_action( 'application_password_failed_authentication', array( __CLASS__, 'fehlversuch' ), 10, 2 );
 		add_action( 'rest_post_dispatch', array( __CLASS__, 'mitschreiben' ), 10, 3 );
 		add_action( 'rest_api_init', array( __CLASS__, 'routen' ) );
+		add_filter( 'rest_authentication_errors', array( __CLASS__, 'fern_sperre' ), 99 );
+	}
+
+	/**
+	 * Sperrt Fernzugriffe, wenn der Schalter in den Einstellungen aus ist.
+	 *
+	 * @param mixed $ergebnis Bisheriges Ergebnis der Rechteprüfung.
+	 * @return mixed
+	 */
+	public static function fern_sperre( $ergebnis ) {
+		if ( self::$fern && ! self::erlaubt() ) {
+			return new WP_Error(
+				'wpaie_fern_aus',
+				__( 'Fernzugriff ist in den Einstellungen nicht erlaubt.', 'wp-ai-edit' ),
+				array( 'status' => 403 )
+			);
+		}
+		return $ergebnis;
 	}
 
 	/**
@@ -177,7 +195,7 @@ class WP_AI_Edit_Fernzugriff {
 		if ( ! wp_is_application_passwords_available() ) {
 			return false;
 		}
-		$s = get_option( 'wp_ai_edit_settings', array() );
+		$s = WP_AI_Edit::settings();
 		return ! isset( $s[ self::SCHALTER ] ) || ! empty( $s[ self::SCHALTER ] );
 	}
 
@@ -351,7 +369,7 @@ class WP_AI_Edit_Fernzugriff {
 	 * @return WP_REST_Response
 	 */
 	public static function auskunft(): WP_REST_Response {
-		$s        = get_option( 'wp_ai_edit_settings', array() );
+		$s        = WP_AI_Edit::settings();
 		$theme    = wp_get_theme();
 		$plugins  = array();
 		foreach ( (array) get_option( 'active_plugins', array() ) as $datei ) {
